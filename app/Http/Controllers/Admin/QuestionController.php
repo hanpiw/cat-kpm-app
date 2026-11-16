@@ -32,7 +32,10 @@ class QuestionController extends Controller
             $query->where('question_text', 'like', "%{$search}%");
         }
 
-        $questions = $query->latest('id')->paginate(15)->withQueryString();
+        $sort = $request->input('sort', 'asc');
+        $query->orderBy('id', $sort === 'desc' ? 'desc' : 'asc');
+
+        $questions = $query->paginate(15)->withQueryString();
 
         return view('admin.questions.index', compact('questions', 'categories'));
     }

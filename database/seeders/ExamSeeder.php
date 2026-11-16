@@ -17,17 +17,17 @@ class ExamSeeder extends Seeder
 
         $catKepalangmerahan = Category::where('slug', 'kepalangmerahan')->firstOrFail();
         $catHpi = Category::where('slug', 'hpi')->firstOrFail();
-        $catServerAccess = Category::where('slug', 'server-access')->firstOrFail();
+        $catSaferAccess = Category::where('slug', 'safer-access')->orWhere('slug', 'server-access')->firstOrFail();
 
         $exam = Exam::updateOrCreate(
             ['code' => 'CAT-KPM-2026'],
             [
                 'created_by' => $adminId,
                 'title' => 'CAT KPM',
-                'instructions' => 'Ujian CAT KPM terdiri dari 50 soal pilihan ganda. Waktu pengerjaan maksimal 30 detik untuk setiap soal dengan total durasi 25 menit. Navigasi satu arah; jawaban yang sudah dipilih akan terkunci dan tidak dapat diubah.',
-                'total_questions' => 50,
+                'instructions' => 'Ujian CAT KPM terdiri dari 100 soal pilihan ganda. Waktu pengerjaan maksimal 30 detik untuk setiap soal dengan total durasi 50 menit. Navigasi satu arah; jawaban yang sudah dipilih akan terkunci dan tidak dapat diubah.',
+                'total_questions' => 100,
                 'seconds_per_question' => 30,
-                'duration_minutes' => 25,
+                'duration_minutes' => 50,
                 'status' => 'active',
                 'opens_at' => now()->subDay(),
                 'closes_at' => now()->addDays(7),
@@ -40,21 +40,21 @@ class ExamSeeder extends Seeder
         ExamCategory::create([
             'exam_id' => $exam->id,
             'category_id' => $catKepalangmerahan->id,
-            'question_count' => 20,
+            'question_count' => 40,
             'sort_order' => 1,
         ]);
 
         ExamCategory::create([
             'exam_id' => $exam->id,
             'category_id' => $catHpi->id,
-            'question_count' => 15,
+            'question_count' => 30,
             'sort_order' => 2,
         ]);
 
         ExamCategory::create([
             'exam_id' => $exam->id,
-            'category_id' => $catServerAccess->id,
-            'question_count' => 15,
+            'category_id' => $catSaferAccess->id,
+            'question_count' => 30,
             'sort_order' => 3,
         ]);
     }

@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold mb-0">Kategori Materi Ujian</h3>
-        <p class="text-muted small mb-0">Kelola 3 kategori materi ujian: Kepalangmerahan, HPI, Server Access</p>
+        <p class="text-muted small mb-0">Kelola 3 kategori materi ujian: Kepalangmerahan, HPI, Safer Access</p>
     </div>
     <a href="{{ route('admin.categories.create') }}" class="btn btn-kpm-primary">
         + Tambah Kategori

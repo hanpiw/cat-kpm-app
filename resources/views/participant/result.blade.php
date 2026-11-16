@@ -48,11 +48,11 @@
             <ul class="list-group list-group-flush text-start small mb-4">
                 <li class="list-group-item d-flex justify-content-between px-0">
                     <span class="text-muted">Nama Peserta:</span>
-                    <span class="fw-semibold">{{ $attempt->participant->name }}</span>
+                    <span class="fw-semibold">{{ $attempt->participant?->name ?? 'Peserta' }}</span>
                 </li>
                 <li class="list-group-item d-flex justify-content-between px-0">
                     <span class="text-muted">Kode Peserta:</span>
-                    <span class="fw-semibold">{{ $attempt->participant->participant_code ?? '-' }}</span>
+                    <span class="fw-semibold">{{ $attempt->participant?->participant_code ?? '-' }}</span>
                 </li>
                 <li class="list-group-item d-flex justify-content-between px-0">
                     <span class="text-muted">Waktu Mulai:</span>

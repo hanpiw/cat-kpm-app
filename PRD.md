@@ -27,7 +27,7 @@ Penggunaan pertama direncanakan pada 4 November 2026 dengan sekitar **3 peserta 
 
 Klien menyediakan dua bahan awal:
 
-1. `Materi_KPM.pdf`, berisi rangkuman materi Kepalangmerahan, Hukum Perikemanusiaan Internasional (HPI), dan Server Access.
+1. `Materi_KPM.pdf`, berisi rangkuman materi Kepalangmerahan, Hukum Perikemanusiaan Internasional (HPI), dan Safer Access (sebelumnya diidentifikasi sebagai Server Access).
 2. `Simulasi_CAT_KPM_50_Soal-4.html`, berisi prototype simulasi dengan 50 soal pilihan ganda, timer 30 detik per soal, halaman hasil, dan review jawaban.
 
 Prototype HTML cocok sebagai referensi alur dan tampilan, tetapi belum menjadi sistem ujian multi-pengguna. Sistem produksi membutuhkan autentikasi, database, penyimpanan jawaban, validasi waktu di server, penilaian backend, pengelolaan peserta, dan rekap hasil.
@@ -47,7 +47,7 @@ Prototype HTML cocok sebagai referensi alur dan tampilan, tetapi belum menjadi s
 
 - Administrator dapat login dan mengelola peserta serta ujian.
 - Tiga peserta dapat login dan mengerjakan ujian secara bersamaan.
-- Ujian terdiri dari 50 soal dengan pembagian 20 Kepalangmerahan, 15 HPI, dan 15 Server Access.
+- Ujian terdiri dari 50 soal dengan pembagian 20 Kepalangmerahan, 15 HPI, dan 15 Safer Access.
 - Setiap soal memiliki batas 30 detik; waktu maksimal ujian adalah 25 menit.
 - Jawaban yang tersimpan tidak berubah akibat refresh atau pengiriman request berulang.
 - Sistem menilai 50 jawaban secara konsisten dan menyimpan hasil akhir.
@@ -96,7 +96,7 @@ Peserta tidak boleh:
 1. Autentikasi admin dan peserta.
 2. Role-based access: `admin` dan `participant`.
 3. Pengelolaan akun peserta.
-4. Tiga kategori materi: Kepalangmerahan, HPI, dan Server Access.
+4. Tiga kategori materi: Kepalangmerahan, HPI, dan Safer Access.
 5. Bank soal pilihan ganda dengan empat pilihan jawaban.
 6. Kunci jawaban tersimpan di database dan hanya digunakan backend.
 7. Satu konfigurasi ujian CAT KPM.
@@ -134,11 +134,11 @@ Peserta tidak boleh:
 | Pilihan jawaban | 4 opsi (A–D) sesuai prototype |
 | Kepalangmerahan | 20 soal |
 | HPI | 15 soal |
-| Server Access | 15 soal |
+| Safer Access | 15 soal |
 | Waktu per soal | 30 detik |
 | Waktu maksimal | 25 menit (1.500 detik) |
 | Navigasi | Satu arah, tidak dapat kembali |
-| Jawaban | Terkunci setelah dipilih |
+| Jawaban | Tersimpan langsung saat dipilih; dapat diubah selama sisa waktu 30 detik belum habis. Terkunci saat klik Lanjut atau waktu habis |
 | Soal tidak dijawab | Dilewati otomatis saat deadline tercapai |
 | Skor | 2 poin per jawaban benar; maksimum 100 |
 | Jawaban salah/kosong | 0 poin, tanpa pengurangan nilai |
@@ -167,7 +167,7 @@ Peserta tidak boleh:
 4. Peserta menekan Mulai Ujian.
 5. Server membuat attempt, menyusun urutan 50 soal, membuat snapshot pertanyaan/pilihan, dan menetapkan deadline.
 6. Peserta melihat soal, empat opsi, countdown 30 detik, dan progres.
-7. Saat opsi dipilih, jawaban dikirim dan dikunci oleh server.
+7. Saat opsi dipilih, jawaban dikirim dan disimpan secara asinkron oleh server. Peserta dapat mengubah pilihan jawaban selama batas waktu 30 detik pada soal tersebut belum berakhir. Jawaban terkunci permanen ketika tombol Lanjut diklik atau waktu 30 detik habis.
 8. Peserta menekan Lanjut atau sistem berpindah otomatis saat waktu habis.
 9. Proses berulang hingga soal ke-50 atau batas total waktu tercapai.
 10. Server menghitung dan menyimpan hasil.
@@ -197,7 +197,8 @@ Peserta tidak boleh:
 - **FR-12:** Peserta hanya dapat memiliki satu attempt untuk satu ujian.
 - **FR-13:** Server membuat waktu mulai, deadline keseluruhan, dan deadline soal.
 - **FR-14:** Peserta hanya dapat mengakses soal aktif pada attempt miliknya.
-- **FR-15:** Jawaban diterima satu kali; request duplikat harus idempotent dan tidak mengubah jawaban awal.
+- **FR-15:** Jawaban dapat dipilih dan diubah selama batas waktu soal belum habis; server menyimpan pilihan terakhir secara aman dan konsisten.
+- **FR-15a:** Saat admin mereset ujian peserta (status `reset`), dashboard peserta menampilkan pemberitahuan reset dan menyediakan tombol untuk memulai sesi ujian ulang dari awal.
 - **FR-16:** Server menolak jawaban yang terlambat, tidak sesuai soal aktif, atau berasal dari attempt milik peserta lain.
 - **FR-17:** Soal tanpa jawaban ditandai timeout dan dilewati ketika deadline tercapai.
 - **FR-18:** Peserta tidak dapat kembali ke soal sebelumnya.
@@ -229,17 +230,17 @@ Peserta tidak boleh:
 ## 10. Sumber dan Validasi Materi
 
 Bahan utama pengisian bank soal:
-- `Materi_KPM.pdf` — sumber materi Kepalangmerahan, HPI, dan Server Access.
+- `Materi_KPM.pdf` — sumber materi Kepalangmerahan, HPI, dan Safer Access.
 - `Simulasi_CAT_KPM_50_Soal-4.html` — sumber awal 50 soal, urutan, pilihan, dan kunci jawaban prototype.
 
-Komposisi soal dalam HTML adalah 20 soal Kepalangmerahan (nomor 1–20), 15 soal HPI (21–35), dan 15 soal Server Access (36–50).
+Komposisi soal dalam HTML adalah 20 soal Kepalangmerahan (nomor 1–20), 15 soal HPI (21–35), dan 15 soal Safer Access (36–50).
 
 ### Isu validasi yang harus dikonfirmasi klien sebelum ujian dipublikasikan
 
 1. **Kontradiksi ketua pertama PMI:** PDF menyebut Dr. Mohammad Hatta sebagai ketua pertama PMI (halaman 2), sedangkan soal nomor 7 pada HTML mengunci opsi “Dr. Buntaran Martoatmodjo”. Jangan mengubah kunci secara sepihak; minta keputusan/rujukan resmi dari klien.
 2. **Materi yang tidak ditemukan dalam PDF:** HTML memuat pertanyaan tentang tanggal Hari Palang Merah dan Bulan Sabit Merah Sedunia, kepanjangan IFRC, serta tingkatan PMR. PDF yang diberikan tidak menjelaskan hal-hal tersebut. Minta referensi tambahan atau persetujuan klien.
 3. **Ketepatan seluruh 50 kunci:** lakukan pemeriksaan nomor demi nomor dengan klien. Dokumen ini tidak mengesahkan semua kunci pada prototype.
-4. **Istilah Server Access:** pertahankan cakupan yang diberikan pada materi; jangan menambahkan materi teknis baru tanpa persetujuan klien.
+4. **Istilah Safer Access:** revisi penamaan kategori soal yang semula Server Access diganti menjadi Safer Access.
 
 Bank soal tidak boleh berstatus published sampai poin yang memengaruhi kunci jawaban dikonfirmasi.
 

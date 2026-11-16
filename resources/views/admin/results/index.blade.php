@@ -71,10 +71,12 @@
                             <span class="badge bg-success">Selesai</span>
                         @elseif($att->status === 'in_progress')
                             <span class="badge bg-primary">Sedang Ujian</span>
+                        @elseif($att->status === 'timed_out' || $att->status === 'expired')
+                            <span class="badge bg-warning text-dark">Waktu Habis</span>
                         @elseif($att->status === 'reset')
                             <span class="badge bg-secondary">Di-reset</span>
                         @else
-                            <span class="badge bg-warning text-dark">{{ $att->status }}</span>
+                            <span class="badge bg-secondary">{{ ucfirst($att->status) }}</span>
                         @endif
                     </td>
                     <td class="text-success fw-bold">{{ $att->total_correct }}</td>

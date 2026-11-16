@@ -73,26 +73,35 @@ class ExamController extends Controller
 
     private function checkComposition(): array
     {
+        $exam = Exam::where('code', 'CAT-KPM-2026')->first() ?? Exam::first();
+
+        // Proporsi kategori: Kepalangmerahan 40%, HPI 30%, Safer Access 30% (Total 100 Soal)
+        $reqKep = $exam ? ($exam->examCategories()->where('category_id', 1)->value('question_count') ?? 40) : 40;
+        $reqHpi = $exam ? ($exam->examCategories()->where('category_id', 2)->value('question_count') ?? 30) : 30;
+        $reqSa  = $exam ? ($exam->examCategories()->where('category_id', 3)->value('question_count') ?? 30) : 30;
+        $reqTotal = $reqKep + $reqHpi + $reqSa;
+
         $catKepalangmerahan = Category::where('slug', 'kepalangmerahan')->first();
         $catHpi = Category::where('slug', 'hpi')->first();
-        $catServerAccess = Category::where('slug', 'server-access')->first();
+        $catSaferAccess = Category::where('slug', 'safer-access')->orWhere('slug', 'server-access')->first();
 
         $countKep = $catKepalangmerahan ? Question::where('category_id', $catKepalangmerahan->id)->where('status', 'published')->count() : 0;
         $countHpi = $catHpi ? Question::where('category_id', $catHpi->id)->where('status', 'published')->count() : 0;
-        $countSa = $catServerAccess ? Question::where('category_id', $catServerAccess->id)->where('status', 'published')->count() : 0;
+        $countSa = $catSaferAccess ? Question::where('category_id', $catSaferAccess->id)->where('status', 'published')->count() : 0;
         $total = $countKep + $countHpi + $countSa;
 
-        $isValid = ($countKep >= 20 && $countHpi >= 15 && $countSa >= 15 && $total >= 50);
+        $isValid = ($countKep >= $reqKep && $countHpi >= $reqHpi && $countSa >= $reqSa && $total >= $reqTotal);
 
         return [
             'valid' => $isValid,
-            'kepalangmerahan' => ['available' => $countKep, 'required' => 20, 'ok' => $countKep >= 20],
-            'hpi' => ['available' => $countHpi, 'required' => 15, 'ok' => $countHpi >= 15],
-            'server_access' => ['available' => $countSa, 'required' => 15, 'ok' => $countSa >= 15],
-            'total' => ['available' => $total, 'required' => 50, 'ok' => $total >= 50],
+            'kepalangmerahan' => ['available' => $countKep, 'required' => $reqKep, 'ok' => $countKep >= $reqKep],
+            'hpi' => ['available' => $countHpi, 'required' => $reqHpi, 'ok' => $countHpi >= $reqHpi],
+            'safer_access' => ['available' => $countSa, 'required' => $reqSa, 'ok' => $countSa >= $reqSa],
+            'server_access' => ['available' => $countSa, 'required' => $reqSa, 'ok' => $countSa >= $reqSa],
+            'total' => ['available' => $total, 'required' => $reqTotal, 'ok' => $total >= $reqTotal],
             'message' => $isValid 
-                ? 'Komposisi bank soal valid (20 Kepalangmerahan, 15 HPI, 15 Server Access).' 
-                : "Jumlah soal belum mencukupi. Butuh minimal 20 Kepalangmerahan (ada {$countKep}), 15 HPI (ada {$countHpi}), dan 15 Server Access (ada {$countSa}).",
+                ? "Komposisi bank soal valid ({$reqKep} Kepalangmerahan, {$reqHpi} HPI, {$reqSa} Safer Access, Total: {$total} soal)." 
+                : "Jumlah soal belum mencukupi. Butuh minimal {$reqKep} Kepalangmerahan (ada {$countKep}), {$reqHpi} HPI (ada {$countHpi}), dan {$reqSa} Safer Access (ada {$countSa}).",
         ];
     }
 }

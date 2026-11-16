@@ -45,6 +45,14 @@ class ResultController extends Controller
         return view('admin.results.show', compact('attempt'));
     }
 
+    public function regradeAttempt(ExamAttempt $attempt)
+    {
+        $gradingService = app(\App\Services\GradingService::class);
+        $gradingService->grade($attempt, force: true);
+
+        return back()->with('success', "Nilai Attempt #{$attempt->attempt_number} milik {$attempt->participant->name} telah berhasil dihitung ulang & disinkronkan dengan kunci jawaban resmi. Skor akhir: {$attempt->score}/100 (Benar: {$attempt->total_correct}, Salah: {$attempt->total_wrong}, Kosong: {$attempt->total_unanswered}).");
+    }
+
     public function resetAttempt(Request $request, ExamAttempt $attempt)
     {
         $request->validate([

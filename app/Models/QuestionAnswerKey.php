@@ -15,6 +15,14 @@ class QuestionAnswerKey extends Model
         'correct_option_id',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'question_id' => 'integer',
+            'correct_option_id' => 'integer',
+        ];
+    }
+
     public function question(): BelongsTo
     {
         return $this->belongsTo(Question::class, 'question_id');

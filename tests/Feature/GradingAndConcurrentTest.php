@@ -58,15 +58,15 @@ class GradingAndConcurrentTest extends TestCase
         $attempt1->refresh();
         $this->assertEquals('completed', $attempt1->status);
         $this->assertEquals(10, $attempt1->total_correct);
-        $this->assertEquals(20.0, $attempt1->score); // 10 x 2 = 20
-        $this->assertEquals(40, $attempt1->total_unanswered); // 50 - 10 = 40
+        $this->assertEquals(10.0, $attempt1->score); // 10 / 100 * 100 = 10
+        $this->assertEquals(90, $attempt1->total_unanswered); // 100 - 10 = 90
 
         // Admin dapat melihat hasil peserta 1
         $admin = User::where('role', 'admin')->first();
         $adminRes = $this->actingAs($admin)->get('/admin/results');
         $adminRes->assertStatus(200);
         $adminRes->assertSee('Peserta 01');
-        $adminRes->assertSee('20');
+        $adminRes->assertSee('10');
 
         // Admin dapat mengekspor rekap CSV
         $exportRes = $this->actingAs($admin)->get('/admin/results/export');

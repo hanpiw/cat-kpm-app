@@ -27,7 +27,7 @@
                     <div class="col-md-6">
                         <label for="seconds_per_question" class="form-label fw-semibold">Batas Waktu / Soal (Detik) <span class="text-danger">*</span></label>
                         <input type="number" name="seconds_per_question" id="seconds_per_question" class="form-control @error('seconds_per_question') is-invalid @enderror" value="{{ old('seconds_per_question', $exam->seconds_per_question) }}" min="10" max="120" required>
-                        <small class="text-muted">Standar MVP: 30 detik.</small>
+                        <small class="text-muted">Standar: 30 detik.</small>
                         @error('seconds_per_question')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -35,7 +35,7 @@
                     <div class="col-md-6">
                         <label for="duration_minutes" class="form-label fw-semibold">Durasi Total (Menit) <span class="text-danger">*</span></label>
                         <input type="number" name="duration_minutes" id="duration_minutes" class="form-control @error('duration_minutes') is-invalid @enderror" value="{{ old('duration_minutes', $exam->duration_minutes) }}" min="5" max="180" required>
-                        <small class="text-muted">Standar MVP: 25 menit.</small>
+                        <small class="text-muted">Standar: 50 menit (100 soal @ 30 detik).</small>
                         @error('duration_minutes')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror

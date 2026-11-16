@@ -7,11 +7,27 @@
     <div class="col-lg-8">
         <!-- Main Card Container -->
         <div class="card card-kpm shadow p-3 p-md-4" id="catContainer">
+            <!-- Participant Identity Info Banner -->
+            <div class="d-flex justify-content-between align-items-center bg-white border rounded-3 px-3 py-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fs-5">👤</span>
+                    <div>
+                        <strong class="text-dark d-block" style="font-size: 0.95rem;">{{ Auth::user()?->name ?? 'Peserta' }}</strong>
+                        <small class="text-muted">Kode: <code>{{ Auth::user()?->participant_code ?? '-' }}</code> &middot; Username: <code>{{ Auth::user()?->username }}</code></small>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 px-2 py-1">
+                        Attempt #{{ $attempt->attempt_number }}
+                    </span>
+                </div>
+            </div>
+
             <!-- Header: Soal info, section, timer -->
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <span class="text-muted small fw-bold text-uppercase d-block" id="questionNumberText">
-                        Soal <span id="currentNum">1</span> / 50
+                        Soal <span id="currentNum">1</span> / <span id="totalNum">{{ $attempt->exam->total_questions ?? 100 }}</span>
                     </span>
                     <span class="badge bg-secondary" id="categoryBadge">Memuat materi...</span>
                 </div>
@@ -110,6 +126,11 @@
 
             const data = await res.json();
 
+            if (data.status === 'reset' && data.redirect) {
+                window.location.href = data.redirect;
+                return;
+            }
+
             if (data.status === 'completed' && data.redirect) {
                 window.location.href = data.redirect;
                 return;
@@ -129,6 +150,10 @@
 
         // Update Headers
         currentNumEl.textContent = data.sequence_no;
+        const totalNumEl = document.getElementById('totalNum');
+        if (totalNumEl && data.total_questions) {
+            totalNumEl.textContent = data.total_questions;
+        }
         categoryBadge.textContent = data.category_name || 'Kepalangmerahan';
         progressBar.style.width = ((data.sequence_no / data.total_questions) * 100) + '%';
         questionText.textContent = data.question_text;
@@ -142,14 +167,12 @@
             btn.id = `opt-${opt.id}`;
             btn.innerHTML = `<span class="option-label">${escapeHtml(opt.label)}.</span> ${escapeHtml(opt.text)}`;
 
-            if (data.is_answered) {
-                btn.disabled = true;
-                if (data.selected_option_id === opt.id) {
-                    btn.classList.add('selected');
-                }
-            } else {
-                btn.onclick = () => selectOption(opt.id);
+            if (data.is_answered && data.selected_option_id === opt.id) {
+                btn.classList.add('selected');
             }
+
+            // Pilihan tetap dapat diklik dan diubah selama sisa waktu belum habis
+            btn.onclick = () => selectOption(opt.id);
 
             optionsContainer.appendChild(btn);
         });
@@ -159,24 +182,25 @@
         btnNext.disabled = !data.is_answered;
 
         if (data.is_answered) {
-            statusHelpText.textContent = 'Jawaban Anda telah terkunci. Klik tombol Lanjut atau tunggu waktu berakhir.';
+            statusHelpText.innerHTML = '<span class="text-success fw-semibold">✓ Jawaban tersimpan.</span> Anda masih dapat mengubah pilihan selama sisa waktu belum habis, atau klik <strong>' + (data.is_last ? 'Selesaikan Ujian' : 'Lanjut »') + '</strong>.';
         } else {
-            statusHelpText.textContent = 'Pilih salah satu jawaban. Waktu akan terus berjalan.';
+            statusHelpText.textContent = 'Pilih salah satu jawaban. Anda dapat mengubah pilihan selama sisa waktu belum habis.';
         }
 
         // Start Server Deadline Timer
-        startDeadlineTimer(data.deadline_at);
+        startDeadlineTimer(data.deadline_at, data.server_time);
         questionBody.classList.remove('d-none');
     }
 
-    function startDeadlineTimer(deadlineIsoString) {
+    function startDeadlineTimer(deadlineIsoString, serverTimeIsoString) {
         if (!deadlineIsoString) return;
 
         const deadlineTime = new Date(deadlineIsoString).getTime();
+        const serverOffsetMs = serverTimeIsoString ? (new Date(serverTimeIsoString).getTime() - Date.now()) : 0;
 
         const updateClock = () => {
-            const now = Date.now();
-            const diffMs = Math.max(0, deadlineTime - now);
+            const currentServerTime = Date.now() + serverOffsetMs;
+            const diffMs = Math.max(0, deadlineTime - currentServerTime);
             const remainingSeconds = Math.ceil(diffMs / 1000);
 
             // Format mm:ss
@@ -204,17 +228,21 @@
     }
 
     async function selectOption(optionId) {
-        if (isSubmitting || (currentQuestionData && currentQuestionData.is_answered)) return;
+        if (isSubmitting) return;
+
+        // Jika opsi yang sama sudah terpilih, tidak perlu kirim request berulang
+        if (currentQuestionData && currentQuestionData.selected_option_id === optionId) return;
 
         isSubmitting = true;
+        btnNext.disabled = true; // Kunci tombol agar tidak advance sebelum jawaban tersimpan
 
-        // Visual feedback & disable all options immediately
+        // Visual feedback langsung: beri tanda selected pada tombol yang diklik
         const allBtns = optionsContainer.querySelectorAll('.option-btn');
-        allBtns.forEach(btn => btn.disabled = true);
+        allBtns.forEach(btn => btn.classList.remove('selected'));
         const selectedBtn = document.getElementById(`opt-${optionId}`);
         if (selectedBtn) selectedBtn.classList.add('selected');
 
-        statusHelpText.textContent = 'Menyimpan dan mengunci jawaban...';
+        statusHelpText.innerHTML = '<span class="spinner-border spinner-border-sm text-secondary me-1" role="status"></span> Menyimpan pilihan jawaban...';
 
         try {
             const res = await fetch(`/participant/attempts/${ATTEMPT_ID}/answer`, {
@@ -233,16 +261,22 @@
 
             const data = await res.json();
 
+            if (data.status === 'reset' && data.redirect) {
+                window.location.href = data.redirect;
+                return;
+            }
+
             if (data.success) {
                 currentQuestionData.is_answered = true;
                 currentQuestionData.selected_option_id = optionId;
                 btnNext.disabled = false;
-                statusHelpText.textContent = 'Jawaban telah tersimpan dan terkunci di server.';
+                statusHelpText.innerHTML = '<span class="text-success fw-semibold">✓ Jawaban tersimpan.</span> Anda masih dapat mengubah pilihan selama sisa waktu belum habis, atau klik <strong>' + (currentQuestionData.is_last ? 'Selesaikan Ujian' : 'Lanjut »') + '</strong>.';
             } else {
                 if (data.timeout) {
                     handleTimeout();
                 } else {
-                    showError(data.message || 'Gagal mengunci jawaban.');
+                    showError(data.message || 'Gagal menyimpan pilihan jawaban.');
+                    btnNext.disabled = !currentQuestionData.is_answered;
                 }
             }
         } catch (err) {
@@ -254,8 +288,26 @@
     }
 
     async function advanceQuestion() {
+        // Jika sedang menyimpan jawaban ke server, tunggu proses submit selesai agar tidak hilang
+        if (isSubmitting) {
+            statusHelpText.innerHTML = '<span class="spinner-border spinner-border-sm text-secondary me-1" role="status"></span> Menyelesaikan penyimpanan jawaban...';
+            await new Promise(resolve => {
+                const checkInterval = setInterval(() => {
+                    if (!isSubmitting) {
+                        clearInterval(checkInterval);
+                        resolve();
+                    }
+                }, 50);
+            });
+        }
+
         clearInterval(timerInterval);
         btnNext.disabled = true;
+
+        // Kunci tombol opsi saat berpindah soal
+        const allBtns = optionsContainer.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => btn.disabled = true);
+
         showLoading(true);
 
         try {
@@ -270,6 +322,11 @@
             });
 
             const data = await res.json();
+
+            if (data.status === 'reset' && data.redirect) {
+                window.location.href = data.redirect;
+                return;
+            }
 
             if (data.status === 'completed' && data.redirect) {
                 window.location.href = data.redirect;
@@ -286,7 +343,11 @@
     }
 
     function handleTimeout() {
-        statusHelpText.textContent = 'Waktu soal ini telah habis. Beralih ke soal berikutnya...';
+        const allBtns = optionsContainer.querySelectorAll('.option-btn');
+        allBtns.forEach(btn => btn.disabled = true);
+        btnNext.disabled = true;
+
+        statusHelpText.innerHTML = '<span class="text-danger fw-semibold">⏱️ Waktu soal ini telah habis.</span> Beralih ke soal berikutnya...';
         advanceQuestion();
     }
 

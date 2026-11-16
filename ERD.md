@@ -191,7 +191,7 @@ Seed awal:
 |---|---|---:|
 | `kepalangmerahan` | Kepalangmerahan | 1 |
 | `hpi` | HPI | 2 |
-| `server-access` | Server Access | 3 |
+| `safer-access` | Safer Access | 3 |
 
 ### 3.3 `questions`
 
@@ -275,7 +275,7 @@ Seed konfigurasi CAT KPM:
 |---|---:|
 | Kepalangmerahan | 20 |
 | HPI | 15 |
-| Server Access | 15 |
+| Safer Access | 15 |
 | **Total** | **50** |
 
 ### 3.8 `exam_attempts`
@@ -370,7 +370,7 @@ Frontend peserta hanya menerima `id`, `option_label_snapshot`, dan `option_text_
 Dalam satu transaksi:
 1. Kunci atau periksa konfigurasi ujian aktif.
 2. Pastikan peserta belum memiliki attempt.
-3. Ambil 20 soal Kepalangmerahan, 15 HPI, 15 Server Access yang published dan memiliki empat opsi serta satu answer key.
+3. Ambil 20 soal Kepalangmerahan, 15 HPI, 15 Safer Access yang published dan memiliki empat opsi serta satu answer key.
 4. Buat `exam_attempts` berstatus `in_progress`, isi `started_at` dan `overall_deadline_at`.
 5. Buat 50 `attempt_questions` mengikuti urutan yang ditentukan.
 6. Salin teks soal dan opsi ke snapshot.
@@ -415,7 +415,7 @@ Untuk setiap `attempt_question`:
 
 1. Kepalangmerahan
 2. HPI
-3. Server Access
+3. Safer Access
 
 ### Exam
 

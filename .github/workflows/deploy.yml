@@ -1,0 +1,86 @@
+name: Deploy to cPanel (Skenario B)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    name: Build & Deploy via FTP
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 🚚 Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: ⚙️ Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, bcmath
+          tools: composer:v2
+
+      - name: 📦 Install Composer Dependencies
+        run: |
+          composer install --prefer-dist --no-interaction --optimize-autoloader --no-dev
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 🎨 Build Frontend Assets
+        run: |
+          npm ci
+          npm run build
+
+      - name: 🏗️ Prepare Staging Folders for cPanel (Skenario B)
+        run: |
+          mkdir -p deploy-staging/cat-kpm-app
+          mkdir -p deploy-staging/public_html
+
+          # 1. Salin source code Laravel ke folder cat-kpm-app
+          rsync -av \
+            --exclude 'public' \
+            --exclude 'deploy-staging' \
+            --exclude '.git' \
+            --exclude '.github' \
+            --exclude 'node_modules' \
+            --exclude 'tests' \
+            --exclude '.env*' \
+            --exclude 'cat-kpm-deploy.zip' \
+            --exclude 'Simulasi_CAT_*.html' \
+            --exclude '*.sql' \
+            --exclude 'materi' \
+            ./ deploy-staging/cat-kpm-app/
+
+          # 2. Salin isi public ke folder public_html
+          cp -r public/* deploy-staging/public_html/
+
+          # 3. Ganti index.php di public_html dengan index.php.cpanel
+          if [ -f public/index.php.cpanel ]; then
+            cp public/index.php.cpanel deploy-staging/public_html/index.php
+            rm -f deploy-staging/public_html/index.php.cpanel
+          fi
+
+      - name: 🚀 Sync Files to cPanel via FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: loose
+          local-dir: ./deploy-staging/
+          server-dir: ./
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            cat-kpm-app/.env*
+            cat-kpm-app/storage/logs/**

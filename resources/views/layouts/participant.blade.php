@@ -18,8 +18,8 @@
             <span class="navbar-brand fw-bold mb-0">CAT KPM</span>
             <div class="d-flex align-items-center gap-3">
                 <span class="text-white small d-none d-sm-inline">
-                    {{ Auth::user()->name ?? 'Peserta' }} 
-                    @if(Auth::user()->participant_code)
+                    {{ Auth::user()?->name ?? 'Peserta' }} 
+                    @if(Auth::user()?->participant_code)
                         <span class="badge bg-white text-dark ms-1">{{ Auth::user()->participant_code }}</span>
                     @endif
                 </span>

@@ -10,10 +10,13 @@ class GradingService
 {
     /**
      * Menghitung nilai attempt secara idempotent dan transaksional.
+     * 
+     * @param ExamAttempt $attempt
+     * @param bool $force Jika true, paksa hitung ulang nilai meskipun status attempt sudah completed.
      */
-    public function grade(ExamAttempt $attempt): ExamAttempt
+    public function grade(ExamAttempt $attempt, bool $force = false): ExamAttempt
     {
-        if ($attempt->status === 'completed') {
+        if ($attempt->status === 'completed' && !$force) {
             return $attempt;
         }
 
@@ -27,8 +30,8 @@ class GradingService
             $totalUnanswered = 0;
 
             foreach ($attemptQuestions as $attQ) {
-                // Jika belum dijawab atau timeout
-                if ($attQ->selected_attempt_option_id === null || $attQ->status === 'timed_out') {
+                // Jika belum ada opsi yang dipilih sama sekali
+                if ($attQ->selected_attempt_option_id === null) {
                     $attQ->status = 'timed_out';
                     $attQ->is_correct = false;
                     $attQ->save();
@@ -36,13 +39,25 @@ class GradingService
                     continue;
                 }
 
-                // Cek jawaban
-                $selectedSourceOptId = $attQ->selectedOption ? $attQ->selectedOption->source_option_id : null;
-                $correctSourceOptId = $attQ->question && $attQ->question->answerKey 
-                    ? $attQ->question->answerKey->correct_option_id 
-                    : null;
+                // Jika peserta sudah memilih opsi, pastikan status tercatat 'answered'
+                if ($attQ->status !== 'answered') {
+                    $attQ->status = 'answered';
+                }
 
-                if ($selectedSourceOptId && $selectedSourceOptId === $correctSourceOptId) {
+                // Cek jawaban: Ambil source option ID peserta
+                $selectedSourceOptId = $attQ->selectedOption ? (int) $attQ->selectedOption->source_option_id : null;
+
+                // Ambil ID opsi kunci jawaban resmi (dengan fallback aman ke query langsung jika relasi belum termuat)
+                $correctSourceOptId = null;
+                if ($attQ->question && $attQ->question->answerKey) {
+                    $correctSourceOptId = (int) $attQ->question->answerKey->correct_option_id;
+                } elseif ($attQ->question_id) {
+                    $keyVal = QuestionAnswerKey::where('question_id', $attQ->question_id)->value('correct_option_id');
+                    $correctSourceOptId = $keyVal !== null ? (int) $keyVal : null;
+                }
+
+                // Bandingkan secara type-safe (integer vs integer)
+                if ($selectedSourceOptId !== null && $correctSourceOptId !== null && $selectedSourceOptId === $correctSourceOptId) {
                     $attQ->is_correct = true;
                     $totalCorrect++;
                 } else {
@@ -53,12 +68,13 @@ class GradingService
                 $attQ->save();
             }
 
-            // 2 poin per soal benar, maksimum 100
-            $score = $totalCorrect * 2;
+            // Nilai dihitung proporsional pada skala 100 (misal: 50 soal -> 2 poin/soal, 100 soal -> 1 poin/soal)
+            $totalCount = $attemptQuestions->count();
+            $score = $totalCount > 0 ? round(($totalCorrect / $totalCount) * 100, 2) : 0.00;
 
             $attempt->update([
                 'status' => 'completed',
-                'finished_at' => now(),
+                'finished_at' => $attempt->finished_at ?? now(),
                 'total_correct' => $totalCorrect,
                 'total_wrong' => $totalWrong,
                 'total_unanswered' => $totalUnanswered,

@@ -90,7 +90,7 @@ class SecurityAndEdgeCasesTest extends TestCase
             'status' => 'published',
         ]);
 
-        $response = $this->actingAs($admin)->get('/admin/questions');
+        $response = $this->actingAs($admin)->get('/admin/questions?search=XSS');
         $response->assertStatus(200);
         $response->assertSee('&lt;script&gt;alert(&quot;XSS&quot;)&lt;/script&gt;', false);
     }

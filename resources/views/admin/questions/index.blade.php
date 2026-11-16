@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold mb-0">Bank Soal CAT KPM</h3>
-        <p class="text-muted small mb-0">Kelola 50 soal pilihan ganda, opsi A–D, dan kunci jawaban resmi</p>
+        <p class="text-muted small mb-0">Kelola bank soal pilihan ganda, opsi A–D, dan kunci jawaban resmi</p>
     </div>
     <a href="{{ route('admin.questions.create') }}" class="btn btn-kpm-primary">
         + Tambah Soal
@@ -17,10 +17,10 @@
 <div class="card card-kpm shadow-sm mb-4">
     <div class="card-body">
         <form method="GET" action="{{ route('admin.questions.index') }}" class="row g-2">
-            <div class="col-md-5">
+            <div class="col-md-4">
                 <input type="text" name="search" class="form-control" placeholder="Cari teks pertanyaan..." value="{{ request('search') }}">
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <select name="category_id" class="form-select">
                     <option value="">Semua Kategori</option>
                     @foreach($categories as $cat)
@@ -38,9 +38,15 @@
                     <option value="archived" {{ request('status') === 'archived' ? 'selected' : '' }}>Archived</option>
                 </select>
             </div>
+            <div class="col-md-2">
+                <select name="sort" class="form-select">
+                    <option value="asc" {{ request('sort') !== 'desc' ? 'selected' : '' }}>Urut No (Terkecil)</option>
+                    <option value="desc" {{ request('sort') === 'desc' ? 'selected' : '' }}>Urut No (Terbesar)</option>
+                </select>
+            </div>
             <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-dark w-100">Filter</button>
-                @if(request()->hasAny(['search', 'category_id', 'status']))
+                @if(request()->hasAny(['search', 'category_id', 'status', 'sort']))
                     <a href="{{ route('admin.questions.index') }}" class="btn btn-outline-secondary">Reset</a>
                 @endif
             </div>
@@ -53,7 +59,7 @@
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
                 <tr>
-                    <th scope="col" style="width: 50px;">ID</th>
+                    <th scope="col" style="width: 75px;">No / ID</th>
                     <th scope="col">Kategori & Status</th>
                     <th scope="col" style="width: 45%;">Pertanyaan & Pilihan Jawaban</th>
                     <th scope="col">Kunci Jawaban</th>
@@ -63,7 +69,7 @@
             <tbody>
                 @forelse($questions as $q)
                 <tr>
-                    <td class="text-muted small">{{ $q->id }}</td>
+                    <td class="text-muted small fw-semibold">#{{ $q->id }}</td>
                     <td>
                         <span class="badge bg-secondary d-block mb-1">{{ $q->category->name ?? '-' }}</span>
                         @if($q->status === 'published')

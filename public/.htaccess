@@ -23,3 +23,14 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# Nonaktifkan cache server LiteSpeed / Apache agar sesi ujian tidak tertukar antar perangkat
+<IfModule LiteSpeed>
+    CacheDisable public /
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+</IfModule>

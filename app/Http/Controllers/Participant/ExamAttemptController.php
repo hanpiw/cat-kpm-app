@@ -25,7 +25,7 @@ class ExamAttemptController extends Controller
     {
         $user = Auth::user();
 
-        if ($exam->status !== 'active') {
+        if (isset($exam->status) && $exam->status !== 'active') {
             return redirect()->route('participant.dashboard')->with('error', 'Sesi ujian CAT KPM sedang tidak aktif.');
         }
 
@@ -46,6 +46,10 @@ class ExamAttemptController extends Controller
     {
         $this->authorizeAttempt($attempt);
 
+        if ($attempt->status === 'reset') {
+            return redirect()->route('participant.dashboard')->with('info', 'Sesi ujian ini telah direset oleh administrator. Anda dapat memulai sesi ujian ulang.');
+        }
+
         if ($attempt->status === 'completed') {
             return redirect()->route('participant.attempt.result', $attempt);
         }
@@ -57,6 +61,13 @@ class ExamAttemptController extends Controller
     {
         $this->authorizeAttempt($attempt);
 
+        if ($attempt->status === 'reset') {
+            return response()->json([
+                'status' => 'reset',
+                'redirect' => route('participant.dashboard'),
+            ]);
+        }
+
         $data = $this->attemptService->getCurrentQuestionData($attempt);
         return response()->json($data);
     }
@@ -64,6 +75,15 @@ class ExamAttemptController extends Controller
     public function submitAnswer(Request $request, ExamAttempt $attempt)
     {
         $this->authorizeAttempt($attempt);
+
+        if ($attempt->status === 'reset') {
+            return response()->json([
+                'success' => false,
+                'status' => 'reset',
+                'message' => 'Sesi ujian telah direset oleh administrator.',
+                'redirect' => route('participant.dashboard'),
+            ]);
+        }
 
         $request->validate([
             'attempt_question_id' => ['required', 'integer'],
@@ -82,6 +102,13 @@ class ExamAttemptController extends Controller
     public function advance(ExamAttempt $attempt)
     {
         $this->authorizeAttempt($attempt);
+
+        if ($attempt->status === 'reset') {
+            return response()->json([
+                'status' => 'reset',
+                'redirect' => route('participant.dashboard'),
+            ]);
+        }
 
         $res = $this->attemptService->advance($attempt);
         return response()->json($res);

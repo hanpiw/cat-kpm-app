@@ -24,6 +24,10 @@ class AttemptQuestion extends Model
     protected function casts(): array
     {
         return [
+            'attempt_id' => 'integer',
+            'question_id' => 'integer',
+            'sequence_no' => 'integer',
+            'selected_attempt_option_id' => 'integer',
             'question_started_at' => 'datetime',
             'deadline_at' => 'datetime',
             'answered_at' => 'datetime',

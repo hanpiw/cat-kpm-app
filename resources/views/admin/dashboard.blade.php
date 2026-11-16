@@ -64,10 +64,10 @@
                                     <span class="badge bg-success">Selesai</span>
                                 @elseif($att->status === 'in_progress')
                                     <span class="badge bg-primary">Sedang Ujian</span>
-                                @elseif($att->status === 'expired')
+                                @elseif($att->status === 'timed_out' || $att->status === 'expired')
                                     <span class="badge bg-warning text-dark">Waktu Habis</span>
                                 @else
-                                    <span class="badge bg-secondary">{{ $att->status }}</span>
+                                    <span class="badge bg-secondary">{{ ucfirst($att->status) }}</span>
                                 @endif
                             </td>
                             <td class="fw-bold">{{ $att->score }}</td>
@@ -96,7 +96,7 @@
                     👥 Kelola Data Peserta
                 </a>
                 <a href="{{ route('admin.questions.index') }}" class="btn btn-outline-dark text-start py-2">
-                    📝 Kelola Bank Soal (50 Soal)
+                    📝 Kelola Bank Soal ({{ \App\Models\Question::count() }} Soal)
                 </a>
                 <a href="{{ route('admin.exams.index') }}" class="btn btn-outline-dark text-start py-2">
                     ⚙️ Pengaturan Ujian CAT

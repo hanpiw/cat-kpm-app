@@ -23,12 +23,22 @@ class CategorySeeder extends Seeder
                 'sort_order' => 2,
             ],
             [
-                'name' => 'Server Access',
-                'slug' => 'server-access',
-                'description' => 'Materi dasar sistem server, jaringan, keamanan, dan hak akses.',
+                'name' => 'Safer Access',
+                'slug' => 'safer-access',
+                'description' => 'Materi kerangka kerja Safer Access (Akses Lebih Aman) dan operasional.',
                 'sort_order' => 3,
             ],
         ];
+
+        // Migrasi bila sebelumnya tersimpan dengan slug server-access
+        $existing = Category::where('slug', 'server-access')->first();
+        if ($existing) {
+            $existing->update([
+                'name' => 'Safer Access',
+                'slug' => 'safer-access',
+                'description' => 'Materi kerangka kerja Safer Access (Akses Lebih Aman) dan operasional.',
+            ]);
+        }
 
         foreach ($categories as $cat) {
             Category::updateOrCreate(['slug' => $cat['slug']], $cat);

@@ -57,6 +57,65 @@ class AuthTest extends TestCase
         $response->assertRedirect('/participant/dashboard');
     }
 
+    public function test_participant_can_view_dashboard_successfully(): void
+    {
+        $participant = User::where('role', 'participant')->first();
+        $response = $this->actingAs($participant)->get('/participant/dashboard');
+        $response->assertStatus(200);
+        $response->assertSee('Ujian CAT KPM');
+        $response->assertSee($participant->name);
+    }
+
+    public function test_participant_dashboard_handles_no_exam_gracefully(): void
+    {
+        \App\Models\Exam::query()->delete();
+        $participant = User::where('role', 'participant')->first();
+        $response = $this->actingAs($participant)->get('/participant/dashboard');
+        $response->assertStatus(200);
+        $response->assertSee('Belum ada sesi ujian CAT KPM yang aktif');
+    }
+
+    public function test_participant_dashboard_handles_completed_attempt(): void
+    {
+        $participant = User::where('role', 'participant')->first();
+        $exam = \App\Models\Exam::first();
+
+        \App\Models\ExamAttempt::create([
+            'exam_id' => $exam->id,
+            'participant_id' => $participant->id,
+            'attempt_number' => 1,
+            'status' => 'completed',
+            'started_at' => now(),
+            'finished_at' => now(),
+            'score' => 95.0,
+        ]);
+
+        $response = $this->actingAs($participant)->get('/participant/dashboard');
+        $response->assertStatus(200);
+        $response->assertSee('Ujian Anda Telah Selesai');
+        $response->assertSee('95 / 100');
+    }
+
+    public function test_participant_dashboard_handles_expired_attempt(): void
+    {
+        $participant = User::where('role', 'participant')->first();
+        $exam = \App\Models\Exam::first();
+
+        \App\Models\ExamAttempt::create([
+            'exam_id' => $exam->id,
+            'participant_id' => $participant->id,
+            'attempt_number' => 1,
+            'status' => 'expired',
+            'started_at' => now()->subMinutes(30),
+            'finished_at' => now(),
+            'score' => 60.0,
+        ]);
+
+        $response = $this->actingAs($participant)->get('/participant/dashboard');
+        $response->assertStatus(200);
+        $response->assertSee('Ujian Anda Telah Selesai (Waktu Habis)');
+    }
+
     public function test_inactive_user_cannot_login(): void
     {
         $user = User::where('username', 'peserta01')->first();

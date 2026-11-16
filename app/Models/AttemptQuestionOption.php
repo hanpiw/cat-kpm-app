@@ -17,6 +17,15 @@ class AttemptQuestionOption extends Model
         'sort_order',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'attempt_question_id' => 'integer',
+            'source_option_id' => 'integer',
+            'sort_order' => 'integer',
+        ];
+    }
+
     public function attemptQuestion(): BelongsTo
     {
         return $this->belongsTo(AttemptQuestion::class, 'attempt_question_id');

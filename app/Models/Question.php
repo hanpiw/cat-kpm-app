@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Question extends Model
 {
     protected $fillable = [
+        'id',
         'category_id',
         'created_by',
         'question_text',

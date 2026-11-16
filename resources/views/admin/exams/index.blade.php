@@ -6,7 +6,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="fw-bold mb-0">Konfigurasi Ujian CAT KPM</h3>
-        <p class="text-muted small mb-0">Pengaturan durasi, batas waktu per soal, status aktif, dan komposisi 50 butir soal</p>
+        <p class="text-muted small mb-0">Pengaturan durasi, batas waktu per soal, status aktif, dan komposisi butir soal ujian</p>
     </div>
 </div>
 
@@ -15,7 +15,7 @@
     <div class="card-body">
         <div class="d-flex align-items-center gap-2 mb-2">
             <span class="fs-4">{{ $compositionStatus['valid'] ? '✅' : '⚠️' }}</span>
-            <h5 class="fw-bold mb-0">Validasi Komposisi Soal MVP (20 / 15 / 15)</h5>
+            <h5 class="fw-bold mb-0">Validasi Komposisi Soal ({{ $compositionStatus['kepalangmerahan']['required'] }} / {{ $compositionStatus['hpi']['required'] }} / {{ $compositionStatus['safer_access']['required'] ?? 30 }})</h5>
         </div>
         <p class="text-muted small mb-3">{{ $compositionStatus['message'] }}</p>
 
@@ -24,7 +24,7 @@
                 <div class="p-2 border rounded bg-light">
                     <span class="d-block small text-muted">Kepalangmerahan</span>
                     <strong class="{{ $compositionStatus['kepalangmerahan']['ok'] ? 'text-success' : 'text-danger' }}">
-                        {{ $compositionStatus['kepalangmerahan']['available'] }} / 20 Soal
+                        {{ $compositionStatus['kepalangmerahan']['available'] }} / {{ $compositionStatus['kepalangmerahan']['required'] }} Soal
                     </strong>
                 </div>
             </div>
@@ -32,15 +32,15 @@
                 <div class="p-2 border rounded bg-light">
                     <span class="d-block small text-muted">HPI</span>
                     <strong class="{{ $compositionStatus['hpi']['ok'] ? 'text-success' : 'text-danger' }}">
-                        {{ $compositionStatus['hpi']['available'] }} / 15 Soal
+                        {{ $compositionStatus['hpi']['available'] }} / {{ $compositionStatus['hpi']['required'] }} Soal
                     </strong>
                 </div>
             </div>
             <div class="col-md-3">
                 <div class="p-2 border rounded bg-light">
-                    <span class="d-block small text-muted">Server Access</span>
-                    <strong class="{{ $compositionStatus['server_access']['ok'] ? 'text-success' : 'text-danger' }}">
-                        {{ $compositionStatus['server_access']['available'] }} / 15 Soal
+                    <span class="d-block small text-muted">Safer Access</span>
+                    <strong class="{{ ($compositionStatus['safer_access']['ok'] ?? $compositionStatus['server_access']['ok'] ?? false) ? 'text-success' : 'text-danger' }}">
+                        {{ ($compositionStatus['safer_access']['available'] ?? $compositionStatus['server_access']['available'] ?? 0) }} / {{ ($compositionStatus['safer_access']['required'] ?? $compositionStatus['server_access']['required'] ?? 30) }} Soal
                     </strong>
                 </div>
             </div>
@@ -48,7 +48,7 @@
                 <div class="p-2 border rounded bg-light">
                     <span class="d-block small text-muted">Total Bank Soal</span>
                     <strong class="{{ $compositionStatus['total']['ok'] ? 'text-success' : 'text-danger' }}">
-                        {{ $compositionStatus['total']['available'] }} / 50 Soal
+                        {{ $compositionStatus['total']['available'] }} / {{ $compositionStatus['total']['required'] }} Soal
                     </strong>
                 </div>
             </div>

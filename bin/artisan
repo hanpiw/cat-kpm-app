@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 exec podman run --rm -i \
+  --security-opt label=disable \
   --userns=keep-id \
   -e COMPOSER_HOME=/tmp/.composer \
-  -v "${PROJECT_DIR}:/app:Z" \
+  -v "${PROJECT_DIR}:/app" \
   -w /app \
   cat-kpm-php php /app/artisan "$@"

@@ -62,12 +62,30 @@ class AuthController extends Controller
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
+        // Single Session Enforcement: Jika peserta login di perangkat baru, batalkan sesi aktif di perangkat lain
+        if ($user->role === 'participant' && config('session.driver') === 'database') {
+            try {
+                \Illuminate\Support\Facades\DB::table('sessions')
+                    ->where('user_id', $user->id)
+                    ->where('id', '!=', $request->session()->getId())
+                    ->delete();
+            } catch (\Throwable $e) {
+                // Abaikan jika tabel sessions tidak dapat diakses
+            }
+        }
+
         $user->update([
             'last_login_at' => now(),
         ]);
 
         if ($user->role === 'admin') {
             return redirect()->intended(route('admin.dashboard'))->with('success', 'Selamat datang kembali, Administrator.');
+        }
+
+        // Pastikan peserta tidak terlempar ke URL intended admin jika sebelumnya mencoba akses admin
+        $intended = session('url.intended');
+        if ($intended && str_contains($intended, '/admin')) {
+            session()->forget('url.intended');
         }
 
         return redirect()->intended(route('participant.dashboard'))->with('success', 'Selamat datang di CAT KPM.');

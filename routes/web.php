@@ -75,6 +75,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     // Exam Results & CSV Export
     Route::get('/results/export', [ResultController::class, 'exportCsv'])->name('results.export');
+    Route::post('/results/{attempt}/regrade', [ResultController::class, 'regradeAttempt'])->name('results.regrade');
     Route::post('/results/{attempt}/reset', [ResultController::class, 'resetAttempt'])->name('results.reset');
     Route::get('/results/{attempt}', [ResultController::class, 'show'])->name('results.show');
     Route::get('/results', [ResultController::class, 'index'])->name('results.index');
